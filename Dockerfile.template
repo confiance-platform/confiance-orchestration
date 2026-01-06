@@ -1,5 +1,5 @@
-# Multi-stage build for Spring Boot microservices
-FROM maven:3.9-eclipse-temurin-17 AS build
+# Multi-stage build for Spring Boot microservices (ARM64 Compatible)
+FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /app
 
 # Copy parent POM and install it to local Maven repo
@@ -17,15 +17,15 @@ COPY ${SERVICE_NAME} /app/${SERVICE_NAME}
 WORKDIR /app/${SERVICE_NAME}
 RUN mvn clean package -DskipTests
 
-# Runtime stage
-FROM eclipse-temurin:17-jre
+# Runtime stage (ARM64 Compatible)
+FROM amazoncorretto:17
 WORKDIR /app
 
 ARG SERVICE_NAME
 COPY --from=build /app/${SERVICE_NAME}/target/*.jar app.jar
 
-# Create non-root user (Debian/Ubuntu syntax)
-RUN groupadd -r spring && useradd -r -g spring spring
+# Create non-root user (Amazon Corretto uses yum/Amazon Linux)
+RUN yum install -y shadow-utils && groupadd -r spring && useradd -r -g spring spring
 RUN chown -R spring:spring /app
 USER spring:spring
 
