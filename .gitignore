@@ -40,6 +40,11 @@ build/
 *.env
 !.env.example
 
+### Secrets Folder ###
+# Ignore all files in extra/ except .env.example
+extra/*
+!extra/.env.example
+
 ### Logs ###
 *.log
 logs/

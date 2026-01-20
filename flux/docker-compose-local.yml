@@ -1,152 +1,300 @@
-# Confiance Platform - Local Development
-# Use this for local testing with Docker
-# All services run locally with local MySQL and Redis
-
-version: '3'
+# Confiance Platform - Local Development with Local Builds
+# =============================================================================
+# Use this for local testing - builds services from source code
+#
+# SETUP:
+#   1. Copy extra/.env.example to extra/.env.local
+#   2. Fill in your actual values in extra/.env.local
+#   3. Run: docker-compose -f flux/docker-compose-local.yml up -d --build
+#
+# The extra/.env.local file is ignored by git and contains all secrets.
+# =============================================================================
 
 services:
-  # Infrastructure
+  # ---------------------------------------------------------------------------
+  # Infrastructure Services
+  # ---------------------------------------------------------------------------
   confiancemysql:
     image: mysql:8.0
     container_name: confiancemysql
     ports:
       - "3306:3306"
+    env_file:
+      - ../extra/.env.local
     environment:
-      MYSQL_ROOT_PASSWORD: Confiance@2026!Secure
       MYSQL_DATABASE: confiance_db
       MYSQL_USER: confiance_user
-      MYSQL_PASSWORD: Confiance@2026!Secure
     volumes:
       - mysql-data:/var/lib/mysql
+    networks:
+      - confiance-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
 
   confianceredis:
     image: redis:7-alpine
     container_name: confianceredis
     ports:
       - "6379:6379"
+    command: redis-server --appendonly yes
     volumes:
       - redis-data:/data
+    networks:
+      - confiance-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
-  # Application Services
+  # ---------------------------------------------------------------------------
+  # Discovery Service (Eureka)
+  # ---------------------------------------------------------------------------
   confiancediscovery:
-    image: rahulb15/confiance-discovery-service:latest
+    build:
+      context: ..
+      dockerfile: Dockerfile.template
+      args:
+        SERVICE_NAME: discovery-service
     container_name: confiancediscovery
     ports:
       - "8761:8761"
+    networks:
+      - confiance-network
     environment:
-      SPRING_PROFILES_ACTIVE: prod
+      SPRING_PROFILES_ACTIVE: docker
       EUREKA_CLIENT_REGISTER_WITH_EUREKA: 'false'
       EUREKA_CLIENT_FETCH_REGISTRY: 'false'
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8761/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
 
+  # ---------------------------------------------------------------------------
+  # Config Service
+  # ---------------------------------------------------------------------------
+  confianceconfig:
+    build:
+      context: ..
+      dockerfile: Dockerfile.template
+      args:
+        SERVICE_NAME: config-service
+    container_name: confianceconfig
+    ports:
+      - "8888:8888"
+    networks:
+      - confiance-network
+    environment:
+      SPRING_PROFILES_ACTIVE: docker,native
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://confiancediscovery:8761/eureka/
+    depends_on:
+      confiancediscovery:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------------------
+  # Auth Service
+  # ---------------------------------------------------------------------------
   confianceauth:
-    image: rahulb15/confiance-auth-service:latest
+    build:
+      context: ..
+      dockerfile: Dockerfile.template
+      args:
+        SERVICE_NAME: auth-service
     container_name: confianceauth
     ports:
       - "8081:8081"
+    networks:
+      - confiance-network
+    env_file:
+      - ../extra/.env.local
     environment:
-      SPRING_PROFILES_ACTIVE: prod
+      SPRING_PROFILES_ACTIVE: docker
       SPRING_DATASOURCE_URL: jdbc:mysql://confiancemysql:3306/confiance_auth?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: Confiance@2026!Secure
       SPRING_REDIS_HOST: confianceredis
-      SPRING_REDIS_PORT: 6379
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://confiancediscovery:8761/eureka/
-      JWT_SECRET: ThisIsAVerySecureJWTSecretKeyForConfiancePlatform2026MustBeAtLeast64Characters!
-      JWT_EXPIRATION: 86400000
     depends_on:
-      - confiancemysql
-      - confianceredis
-      - confiancediscovery
+      confiancemysql:
+        condition: service_healthy
+      confianceredis:
+        condition: service_healthy
+      confiancediscovery:
+        condition: service_healthy
 
+  # ---------------------------------------------------------------------------
+  # User Service
+  # ---------------------------------------------------------------------------
   confianceuser:
-    image: rahulb15/confiance-user-service:latest
+    build:
+      context: ..
+      dockerfile: Dockerfile.template
+      args:
+        SERVICE_NAME: user-service
     container_name: confianceuser
     ports:
       - "8082:8082"
+    networks:
+      - confiance-network
+    env_file:
+      - ../extra/.env.local
     environment:
-      SPRING_PROFILES_ACTIVE: prod
+      SPRING_PROFILES_ACTIVE: docker
       SPRING_DATASOURCE_URL: jdbc:mysql://confiancemysql:3306/confiance_users?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: Confiance@2026!Secure
+      SPRING_REDIS_HOST: confianceredis
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://confiancediscovery:8761/eureka/
-      JWT_SECRET: ThisIsAVerySecureJWTSecretKeyForConfiancePlatform2026MustBeAtLeast64Characters!
     depends_on:
-      - confiancemysql
-      - confiancediscovery
+      confiancemysql:
+        condition: service_healthy
+      confianceredis:
+        condition: service_healthy
+      confiancediscovery:
+        condition: service_healthy
 
+  # ---------------------------------------------------------------------------
+  # API Gateway
+  # ---------------------------------------------------------------------------
   confiancegateway:
-    image: rahulb15/confiance-api-gateway:latest
+    build:
+      context: ..
+      dockerfile: Dockerfile.template
+      args:
+        SERVICE_NAME: api-gateway
     container_name: confiancegateway
     ports:
       - "8080:8080"
+    networks:
+      - confiance-network
+    env_file:
+      - ../extra/.env.local
     environment:
-      SPRING_PROFILES_ACTIVE: prod
+      SPRING_PROFILES_ACTIVE: docker
       SPRING_REDIS_HOST: confianceredis
-      SPRING_REDIS_PORT: 6379
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://confiancediscovery:8761/eureka/
-      JWT_SECRET: ThisIsAVerySecureJWTSecretKeyForConfiancePlatform2026MustBeAtLeast64Characters!
     depends_on:
-      - confianceredis
-      - confiancediscovery
+      confianceredis:
+        condition: service_healthy
+      confiancediscovery:
+        condition: service_healthy
 
-  confianceinvestment:
-    image: rahulb15/confiance-investment-service:latest
-    container_name: confianceinvestment
-    ports:
-      - "8084:8084"
-    environment:
-      SPRING_PROFILES_ACTIVE: prod
-      SPRING_DATASOURCE_URL: jdbc:mysql://confiancemysql:3306/confiance_investments?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: Confiance@2026!Secure
-      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://confiancediscovery:8761/eureka/
-      JWT_SECRET: ThisIsAVerySecureJWTSecretKeyForConfiancePlatform2026MustBeAtLeast64Characters!
-    depends_on:
-      - confiancemysql
-      - confiancediscovery
-
-  confiancetransaction:
-    image: rahulb15/confiance-transaction-service:latest
-    container_name: confiancetransaction
-    ports:
-      - "8085:8085"
-    environment:
-      SPRING_PROFILES_ACTIVE: prod
-      SPRING_DATASOURCE_URL: jdbc:mysql://confiancemysql:3306/confiance_transactions?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: Confiance@2026!Secure
-      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://confiancediscovery:8761/eureka/
-      JWT_SECRET: ThisIsAVerySecureJWTSecretKeyForConfiancePlatform2026MustBeAtLeast64Characters!
-    depends_on:
-      - confiancemysql
-      - confiancediscovery
-
-  confianceportfolio:
-    image: rahulb15/confiance-portfolio-service:latest
-    container_name: confianceportfolio
-    ports:
-      - "8086:8086"
-    environment:
-      SPRING_PROFILES_ACTIVE: prod
-      SPRING_DATASOURCE_URL: jdbc:mysql://confiancemysql:3306/confiance_portfolios?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: Confiance@2026!Secure
-      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://confiancediscovery:8761/eureka/
-      JWT_SECRET: ThisIsAVerySecureJWTSecretKeyForConfiancePlatform2026MustBeAtLeast64Characters!
-    depends_on:
-      - confiancemysql
-      - confiancediscovery
-
+  # ---------------------------------------------------------------------------
+  # Notification Service (Email, SMS, OTP, Payments, File Upload)
+  # ---------------------------------------------------------------------------
   confiancenotification:
-    image: rahulb15/confiance-notification-service:latest
+    build:
+      context: ..
+      dockerfile: Dockerfile.template
+      args:
+        SERVICE_NAME: notification-service
     container_name: confiancenotification
     ports:
       - "8083:8083"
+    networks:
+      - confiance-network
+    env_file:
+      - ../extra/.env.local
     environment:
-      SPRING_PROFILES_ACTIVE: prod
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:mysql://confiancemysql:3306/confiance_notifications?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_REDIS_HOST: confianceredis
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://confiancediscovery:8761/eureka/
     depends_on:
-      - confiancediscovery
+      confiancemysql:
+        condition: service_healthy
+      confianceredis:
+        condition: service_healthy
+      confiancediscovery:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------------------
+  # Investment Service
+  # ---------------------------------------------------------------------------
+  confianceinvestment:
+    build:
+      context: ..
+      dockerfile: Dockerfile.template
+      args:
+        SERVICE_NAME: investment-service
+    container_name: confianceinvestment
+    ports:
+      - "8084:8084"
+    networks:
+      - confiance-network
+    env_file:
+      - ../extra/.env.local
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:mysql://confiancemysql:3306/confiance_investments?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://confiancediscovery:8761/eureka/
+    depends_on:
+      confiancemysql:
+        condition: service_healthy
+      confiancediscovery:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------------------
+  # Transaction Service
+  # ---------------------------------------------------------------------------
+  confiancetransaction:
+    build:
+      context: ..
+      dockerfile: Dockerfile.template
+      args:
+        SERVICE_NAME: transaction-service
+    container_name: confiancetransaction
+    ports:
+      - "8085:8085"
+    networks:
+      - confiance-network
+    env_file:
+      - ../extra/.env.local
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:mysql://confiancemysql:3306/confiance_transactions?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://confiancediscovery:8761/eureka/
+    depends_on:
+      confiancemysql:
+        condition: service_healthy
+      confiancediscovery:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------------------
+  # Portfolio Service
+  # ---------------------------------------------------------------------------
+  confianceportfolio:
+    build:
+      context: ..
+      dockerfile: Dockerfile.template
+      args:
+        SERVICE_NAME: portfolio-service
+    container_name: confianceportfolio
+    ports:
+      - "8086:8086"
+    networks:
+      - confiance-network
+    env_file:
+      - ../extra/.env.local
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:mysql://confiancemysql:3306/confiance_portfolios?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://confiancediscovery:8761/eureka/
+    depends_on:
+      confiancemysql:
+        condition: service_healthy
+      confiancediscovery:
+        condition: service_healthy
+
+networks:
+  confiance-network:
+    driver: bridge
 
 volumes:
   mysql-data:

@@ -1,5 +1,5 @@
 # Multi-stage build for Spring Boot microservices (ARM64 Compatible)
-FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-17 AS build
+FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /app
 
 # Copy parent POM and install it to local Maven repo
@@ -18,7 +18,7 @@ WORKDIR /app/${SERVICE_NAME}
 RUN mvn clean package -DskipTests
 
 # Runtime stage (ARM64 Compatible)
-FROM amazoncorretto:17
+FROM amazoncorretto:21
 WORKDIR /app
 
 ARG SERVICE_NAME
