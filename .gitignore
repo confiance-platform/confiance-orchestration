@@ -32,6 +32,13 @@ build/
 ### VS Code ###
 .vscode/
 
+### Claude Code session artifacts ###
+.claude/
+
+### Backup files (accidental leftovers) ###
+*.bak
+*.bak2
+
 ### Mac OS ###
 .DS_Store
 

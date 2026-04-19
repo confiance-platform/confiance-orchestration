@@ -30,13 +30,13 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: prod
       # Railway MySQL
-      SPRING_DATASOURCE_URL: jdbc:mysql://caboose.proxy.rlwy.net:12992/confiance_auth?createDatabaseIfNotExist=true&useSSL=true&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_URL: jdbc:mysql://trolley.proxy.rlwy.net:14022/confiance_auth?createDatabaseIfNotExist=true&useSSL=true&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: hahxqfvEdNayQkWmMaQJisTqZsgFkPFb
+      SPRING_DATASOURCE_PASSWORD: yhFNHlzZhBHrMpylVXPJTodiMbUHjEFL
       # Railway Redis
-      SPRING_REDIS_HOST: hopper.proxy.rlwy.net
-      SPRING_REDIS_PORT: 36629
-      SPRING_REDIS_PASSWORD: WsSbyoJdbPkJEwwxdUwrAIIGXvlEzYjz
+      SPRING_REDIS_HOST: amabiko.proxy.rlwy.net
+      SPRING_REDIS_PORT: 6379
+      SPRING_REDIS_PASSWORD: VHjhOvemGlNmRTigUhrptKYVbXaEsnxK
       # Eureka
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://confiancediscovery:8761/eureka/
       # JWT
@@ -56,9 +56,9 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: prod
       # Railway MySQL
-      SPRING_DATASOURCE_URL: jdbc:mysql://caboose.proxy.rlwy.net:12992/confiance_users?createDatabaseIfNotExist=true&useSSL=true&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_URL: jdbc:mysql://trolley.proxy.rlwy.net:14022/confiance_users?createDatabaseIfNotExist=true&useSSL=true&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: hahxqfvEdNayQkWmMaQJisTqZsgFkPFb
+      SPRING_DATASOURCE_PASSWORD: yhFNHlzZhBHrMpylVXPJTodiMbUHjEFL
       # Eureka
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://confiancediscovery:8761/eureka/
       # JWT
@@ -77,9 +77,9 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: prod
       # Railway Redis
-      SPRING_REDIS_HOST: hopper.proxy.rlwy.net
-      SPRING_REDIS_PORT: 36629
-      SPRING_REDIS_PASSWORD: WsSbyoJdbPkJEwwxdUwrAIIGXvlEzYjz
+      SPRING_REDIS_HOST: amabiko.proxy.rlwy.net
+      SPRING_REDIS_PORT: 6379
+      SPRING_REDIS_PASSWORD: VHjhOvemGlNmRTigUhrptKYVbXaEsnxK
       # Eureka
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://confiancediscovery:8761/eureka/
       # JWT
@@ -98,9 +98,9 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: prod
       # Railway MySQL
-      SPRING_DATASOURCE_URL: jdbc:mysql://caboose.proxy.rlwy.net:12992/confiance_investments?createDatabaseIfNotExist=true&useSSL=true&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_URL: jdbc:mysql://trolley.proxy.rlwy.net:14022/confiance_investments?createDatabaseIfNotExist=true&useSSL=true&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: hahxqfvEdNayQkWmMaQJisTqZsgFkPFb
+      SPRING_DATASOURCE_PASSWORD: yhFNHlzZhBHrMpylVXPJTodiMbUHjEFL
       # Eureka
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://confiancediscovery:8761/eureka/
       # JWT
@@ -119,9 +119,9 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: prod
       # Railway MySQL
-      SPRING_DATASOURCE_URL: jdbc:mysql://caboose.proxy.rlwy.net:12992/confiance_transactions?createDatabaseIfNotExist=true&useSSL=true&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_URL: jdbc:mysql://trolley.proxy.rlwy.net:14022/confiance_transactions?createDatabaseIfNotExist=true&useSSL=true&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: hahxqfvEdNayQkWmMaQJisTqZsgFkPFb
+      SPRING_DATASOURCE_PASSWORD: yhFNHlzZhBHrMpylVXPJTodiMbUHjEFL
       # Eureka
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://confiancediscovery:8761/eureka/
       # JWT
@@ -140,9 +140,9 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: prod
       # Railway MySQL
-      SPRING_DATASOURCE_URL: jdbc:mysql://caboose.proxy.rlwy.net:12992/confiance_portfolios?createDatabaseIfNotExist=true&useSSL=true&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_URL: jdbc:mysql://trolley.proxy.rlwy.net:14022/confiance_portfolios?createDatabaseIfNotExist=true&useSSL=true&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: hahxqfvEdNayQkWmMaQJisTqZsgFkPFb
+      SPRING_DATASOURCE_PASSWORD: yhFNHlzZhBHrMpylVXPJTodiMbUHjEFL
       # Eureka
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://confiancediscovery:8761/eureka/
       # JWT

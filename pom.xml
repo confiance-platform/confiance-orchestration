@@ -23,6 +23,7 @@
         <module>investment-service</module>
         <module>transaction-service</module>
         <module>portfolio-service</module>
+        <module>recommendation-service</module>
     </modules>
 
     <properties>

@@ -2,20 +2,35 @@
 FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /app
 
-# Copy parent POM and install it to local Maven repo
-COPY pom.xml .
-RUN mvn -N install -DskipTests
+# Service POMs declare private GitHub Packages repos (github-parent, github-common)
+# that require auth. We don't want Maven to contact them at all — common-lib and
+# confiance-parent are installed locally below, so mirror those repo IDs to Central.
+RUN mkdir -p /root/.m2 && printf '%s\n' \
+    '<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0">' \
+    '  <mirrors>' \
+    '    <mirror>' \
+    '      <id>central-mirror</id>' \
+    '      <mirrorOf>github-parent,github-common</mirrorOf>' \
+    '      <name>Maven Central (replaces private github packages)</name>' \
+    '      <url>https://repo.maven.apache.org/maven2</url>' \
+    '    </mirror>' \
+    '  </mirrors>' \
+    '</settings>' > /root/.m2/settings.xml
 
-# Copy and BUILD common-lib
+# Install the standalone confiance-parent POM (v1.0.2) into the local Maven repo.
+# All child modules (common-lib, services) declare this as their <parent> but
+# without a <relativePath>, so Maven must be able to resolve it from the local repo.
+COPY confiance-parent ./confiance-parent
+RUN mvn -f confiance-parent/pom.xml -N install -DskipTests
+
+# Copy and BUILD common-lib (depends on confiance-parent)
 COPY common-lib ./common-lib
-WORKDIR /app/common-lib
-RUN mvn clean install -DskipTests
+RUN mvn -f common-lib/pom.xml clean install -DskipTests
 
 # Now copy and build the target service
 ARG SERVICE_NAME
 COPY ${SERVICE_NAME} /app/${SERVICE_NAME}
-WORKDIR /app/${SERVICE_NAME}
-RUN mvn clean package -DskipTests
+RUN mvn -f ${SERVICE_NAME}/pom.xml clean package -DskipTests
 
 # Runtime stage (ARM64 Compatible)
 FROM amazoncorretto:21
@@ -24,9 +39,11 @@ WORKDIR /app
 ARG SERVICE_NAME
 COPY --from=build /app/${SERVICE_NAME}/target/*.jar app.jar
 
-# Create non-root user (Amazon Corretto uses yum/Amazon Linux)
+# Create non-root user (Amazon Corretto uses yum/Amazon Linux).
+# Pre-create /app/uploads so that when a named volume mounts there it
+# inherits the spring:spring ownership, not root (fixes local file upload).
 RUN yum install -y shadow-utils && groupadd -r spring && useradd -r -g spring spring
-RUN chown -R spring:spring /app
+RUN mkdir -p /app/uploads && chown -R spring:spring /app
 USER spring:spring
 
 EXPOSE 8080

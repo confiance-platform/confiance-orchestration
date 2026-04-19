@@ -1,0 +1,206 @@
+name: confiance-local
+
+services:
+  confiancediscovery:
+    image: rahulb15/confiance-discovery-service:latest
+    container_name: confiancediscovery
+    ports:
+      - "8761:8761"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      EUREKA_CLIENT_REGISTER_WITH_EUREKA: 'false'
+      EUREKA_CLIENT_FETCH_REGISTRY: 'false'
+
+  confianceconfig:
+    image: rahulb15/confiance-config-service:latest
+    container_name: confianceconfig
+    ports:
+      - "8888:8888"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://confiancediscovery:8761/eureka/
+    depends_on:
+      confiancediscovery:
+        condition: service_healthy
+
+  mysql:
+    image: mysql:8.0
+    container_name: confiance-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootlocal   # ← Change this!
+    ports:
+      - "3306:3306"   # optional
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  redis:
+    image: redis:7-alpine
+    container_name: confiance-redis
+    restart: always
+    ports:
+      - "6379:6379"   # optional
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  confianceauth:
+    image: rahulb15/confiance-auth-service:latest
+    container_name: confianceauth
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_CONFIG_IMPORT: optional:configserver:http://confianceconfig:8888/
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/confiance_auth?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: rootlocal
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://confiancediscovery:8761/eureka/
+      JWT_SECRET: ThisIsAVerySecureJWTSecretKeyForConfiancePlatform2026MustBeAtLeast64Characters!
+      JWT_EXPIRATION: 86400000
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      confiancediscovery:
+        condition: service_healthy
+      confianceconfig:
+        condition: service_healthy
+
+  confianceuser:
+    image: rahulb15/confiance-user-service:latest
+    container_name: confianceuser
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_CONFIG_IMPORT: optional:configserver:http://confianceconfig:8888/
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/confiance_users?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: rootlocal
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://confiancediscovery:8761/eureka/
+      JWT_SECRET: ThisIsAVerySecureJWTSecretKeyForConfiancePlatform2026MustBeAtLeast64Characters!
+    depends_on:
+      mysql:
+        condition: service_healthy
+      confiancediscovery:
+        condition: service_healthy
+      confianceconfig:
+        condition: service_healthy
+
+  confiancegateway:
+    image: rahulb15/confiance-api-gateway:latest
+    container_name: confiancegateway
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_CONFIG_IMPORT: optional:configserver:http://confianceconfig:8888/
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://confiancediscovery:8761/eureka/
+      JWT_SECRET: ThisIsAVerySecureJWTSecretKeyForConfiancePlatform2026MustBeAtLeast64Characters!
+    depends_on:
+      redis:
+        condition: service_healthy
+      confiancediscovery:
+        condition: service_healthy
+      confianceconfig:
+        condition: service_healthy
+
+  confianceinvestment:
+    image: rahulb15/confiance-investment-service:latest
+    container_name: confianceinvestment
+    ports:
+      - "8084:8084"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_CONFIG_IMPORT: optional:configserver:http://confianceconfig:8888/
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/confiance_investments?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: rootlocal
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://confiancediscovery:8761/eureka/
+      JWT_SECRET: ThisIsAVerySecureJWTSecretKeyForConfiancePlatform2026MustBeAtLeast64Characters!
+    depends_on:
+      mysql:
+        condition: service_healthy
+      confiancediscovery:
+        condition: service_healthy
+      confianceconfig:
+        condition: service_healthy
+
+  confiancetransaction:
+    image: rahulb15/confiance-transaction-service:latest
+    container_name: confiancetransaction
+    ports:
+      - "8085:8085"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_CONFIG_IMPORT: optional:configserver:http://confianceconfig:8888/
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/confiance_transactions?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: rootlocal
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://confiancediscovery:8761/eureka/
+      JWT_SECRET: ThisIsAVerySecureJWTSecretKeyForConfiancePlatform2026MustBeAtLeast64Characters!
+    depends_on:
+      mysql:
+        condition: service_healthy
+      confiancediscovery:
+        condition: service_healthy
+      confianceconfig:
+        condition: service_healthy
+
+  confianceportfolio:
+    image: rahulb15/confiance-portfolio-service:latest
+    container_name: confianceportfolio
+    ports:
+      - "8086:8086"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_CONFIG_IMPORT: optional:configserver:http://confianceconfig:8888/
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/confiance_portfolios?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: rootlocal
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://confiancediscovery:8761/eureka/
+      JWT_SECRET: ThisIsAVerySecureJWTSecretKeyForConfiancePlatform2026MustBeAtLeast64Characters!
+    depends_on:
+      mysql:
+        condition: service_healthy
+      confiancediscovery:
+        condition: service_healthy
+      confianceconfig:
+        condition: service_healthy
+
+  confiancenotification:
+    image: rahulb15/confiance-notification-service:latest
+    container_name: confiancenotification
+    ports:
+      - "8083:8083"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_CONFIG_IMPORT: optional:configserver:http://confianceconfig:8888/
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://confiancediscovery:8761/eureka/
+      # Add any notification-specific env vars (e.g. email/SMS creds) here or from .env
+    depends_on:
+      confiancediscovery:
+        condition: service_healthy
+      confianceconfig:
+        condition: service_healthy
+      # Add mysql/redis if notification uses them
+
+volumes:
+  mysql_data:
+  redis_data:
