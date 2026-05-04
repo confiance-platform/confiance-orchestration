@@ -1,0 +1,39 @@
+[submodule "api-gateway"]
+	path = api-gateway
+	url = https://github.com/confiance-platform/confiance-api-gateway.git
+[submodule "auth-service"]
+	path = auth-service
+	url = https://github.com/confiance-platform/confiance-auth-service.git
+[submodule "common-lib"]
+	path = common-lib
+	url = https://github.com/confiance-platform/confiance-common-lib.git
+[submodule "confiance-parent"]
+	path = confiance-parent
+	url = https://github.com/confiance-platform/confiance-parent.git
+[submodule "confiance-infrastructure"]
+	path = confiance-infrastructure
+	url = https://github.com/confiance-platform/confiance-infrastructure.git
+[submodule "config-service"]
+	path = config-service
+	url = https://github.com/confiance-platform/confiance-config-service.git
+[submodule "discovery-service"]
+	path = discovery-service
+	url = https://github.com/confiance-platform/confiance-discovery-service.git
+[submodule "investment-service"]
+	path = investment-service
+	url = https://github.com/confiance-platform/confiance-investment-service.git
+[submodule "notification-service"]
+	path = notification-service
+	url = https://github.com/confiance-platform/confiance-notification-service.git
+[submodule "portfolio-service"]
+	path = portfolio-service
+	url = https://github.com/confiance-platform/confiance-portfolio-service.git
+[submodule "recommendation-service"]
+	path = recommendation-service
+	url = https://github.com/confiance-platform/confiance-recommendation-service.git
+[submodule "transaction-service"]
+	path = transaction-service
+	url = https://github.com/confiance-platform/confiance-transaction-service.git
+[submodule "user-service"]
+	path = user-service
+	url = https://github.com/confiance-platform/confiance-user-service.git
